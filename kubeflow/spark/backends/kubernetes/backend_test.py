@@ -1891,6 +1891,16 @@ def test_delete_job(kubernetes_backend, test_case):
             expected_error=RuntimeError,
         ),
         TestCase(
+            name="job completes before reaching target state",
+            expected_status=FAILED,
+            config={
+                "job_name": "spark-job-completed",
+                "job_status": SparkJobStatus.COMPLETED,
+                "target_status": {SparkJobStatus.RUNNING},
+            },
+            expected_error=RuntimeError,
+        ),
+        TestCase(
             name="job wait timeout",
             expected_status=FAILED,
             config={

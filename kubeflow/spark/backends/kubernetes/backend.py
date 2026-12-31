@@ -1228,8 +1228,8 @@ class KubernetesBackend(RuntimeBackend):
 
         Raises:
             ValueError: If polling_interval is negative.
-            RuntimeError: If the SparkApplication reaches the FAILED state before reaching
-                one of the target statuses.
+            RuntimeError: If the SparkApplication reaches the FAILED or COMPLETED state before
+                reaching one of the target statuses.
             TimeoutError: If the target status is not reached within the timeout.
         """
         if timeout <= 0:
@@ -1256,6 +1256,12 @@ class KubernetesBackend(RuntimeBackend):
             if job.status == SparkJobStatus.FAILED and SparkJobStatus.FAILED not in status:
                 raise RuntimeError(
                     f"Spark job reached failed state: {self.namespace}/{name}(status={job.status})"
+                )
+            # A short job can complete between two polls, so a status such as RUNNING may
+            # never be seen. Stop here instead of polling a finished job until the timeout.
+            if job.status == SparkJobStatus.COMPLETED:
+                raise RuntimeError(
+                    f"Spark job completed before reaching {status}: {self.namespace}/{name}"
                 )
 
             now = time.monotonic()
